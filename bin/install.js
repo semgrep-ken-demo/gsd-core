@@ -10722,10 +10722,12 @@ function install(isGlobal, runtime = DEFAULT_RUNTIME, options = {}) {
     // Orphaned atomic-write temp files.
     const _earlyTmpPattern = /\.tmp-\d+-\d+$/;
     function _earlyCleanTmpFiles(dir) {
+      if (dir.indexOf('..') !== -1) return;
       if (!fs.existsSync(dir)) return;
       let entries;
       try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
       for (const entry of entries) {
+        if (entry.name.indexOf('..') !== -1) continue;
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           _earlyCleanTmpFiles(full);
@@ -11064,8 +11066,11 @@ function install(isGlobal, runtime = DEFAULT_RUNTIME, options = {}) {
       // Cursor retired this parallel surface in #2644 because its skills are
       // already slash-menu entries as well as model-invocable context.
       if (_hostBehaviors(runtime).reportCommandsDir) {
-        const commandsDir = path.join(targetDir, 'commands');
-        if (fs.existsSync(commandsDir)) {
+        const resolvedTarget = path.resolve(targetDir);
+        const commandsDir = path.join(resolvedTarget, 'commands');
+        if (!commandsDir.startsWith(resolvedTarget + path.sep)) {
+          failures.push('commands/gsd-*');
+        } else if (fs.existsSync(commandsDir)) {
           const cmdCount = fs.readdirSync(commandsDir)
             .filter(f => f.startsWith('gsd-') && f.endsWith('.md')).length;
           if (cmdCount > 0) {
